@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GenMarket — Decentralized Marketplace</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: #2a2a2a;
+    --accent: #c8f135;
+    --accent2: #7effd4;
+    --accent3: #ff6b35;
+    --text: #f0f0f0;
+    --muted: #888;
+    --danger: #ff4757;
+    --success: #2ed573;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,10,10,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 800; color: #000;
+  }
+  .logo-text { font-size: 18px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; }
+  .logo-text span { color: var(--accent); }
+
+  nav { display: flex; align-items: center; gap: 6px; }
+  .nav-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .nav-btn:hover { color: var(--text); border-color: var(--border); }
+  .nav-btn.active { background: var(--surface2); color: var(--accent); border-color: var(--border); }
+
+  .wallet-area {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .wallet-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent2);
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .wallet-badge:hover { border-color: var(--accent2); }
+  .wallet-badge.connected::before {
+    content: '●';
+    color: var(--success);
+    margin-right: 6px;
+    font-size: 8px;
+    vertical-align: middle;
+  }
+  .contract-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .contract-badge span { color: var(--accent); }
+
+  /* ── LAYOUT ── */
+  .main { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 2rem; }
+
+  /* ── HERO ── */
+  .hero {
+    padding: 4rem 0 3rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    align-items: center;
+  }
+  .hero-title {
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -2px;
+  }
+  .hero-title .italic { font-family: 'Instrument Serif', serif; font-style: italic; color: var(--accent); }
+  .hero-subtitle { color: var(--muted); font-size: 15px; margin-top: 1rem; line-height: 1.6; font-weight: 400; }
+  .hero-actions { display: flex; gap: 10px; margin-top: 1.5rem; flex-wrap: wrap; }
+
+  .btn {
+    padding: 10px 22px;
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: none;
+    letter-spacing: 0.3px;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #d4ff3a; transform: translateY(-1px); }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-sm { padding: 7px 14px; font-size: 12px; border-radius: 8px; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+
+  .hero-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: border-color 0.2s;
+  }
+  .stat-card:hover { border-color: var(--accent); }
+  .stat-label { font-size: 12px; color: var(--muted); font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; }
+  .stat-value { font-size: 28px; font-weight: 800; color: var(--accent); letter-spacing: -1px; }
+  .stat-icon { font-size: 28px; opacity: 0.3; }
+
+  /* ── SECTION ── */
+  .section { margin-top: 3rem; }
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-title { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+  .section-title span { color: var(--accent); font-family: 'Instrument Serif', serif; font-style: italic; }
+
+  /* ── TABS ── */
+  .tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 4px; width: fit-content; margin-bottom: 1.5rem; }
+  .tab { padding: 7px 18px; border-radius: 9px; font-size: 13px; font-weight: 500; cursor: pointer; background: transparent; border: none; color: var(--muted); font-family: 'Syne', sans-serif; transition: all 0.15s; }
+  .tab.active { background: var(--surface2); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+
+  /* ── GRID ── */
+  .listings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+
+  /* ── LISTING CARD ── */
+  .listing-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: all 0.2s;
+    cursor: pointer;
+    position: relative;
+  }
+  .listing-card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 12px 40px rgba(200,241,53,0.08); }
+  .card-thumb {
+    height: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  .card-body { padding: 16px; }
+  .card-category {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent2);
+    margin-bottom: 6px;
+    font-family: 'DM Mono', monospace;
+  }
+  .card-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.3px; }
+  .card-desc { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 14px; }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; }
+  .card-price { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--accent); font-weight: 500; }
+  .card-stock { font-size: 11px; color: var(--muted); }
+  .card-vendor { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 8px; }
+  .badge-active { position: absolute; top: 10px; right: 10px; background: var(--success); color: #000; font-size: 9px; font-weight: 700; padding: 3px 8px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .badge-sold { background: var(--danger); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+    width: 90%;
+    max-width: 480px;
+    max-height: 85vh;
+    overflow-y: auto;
+    animation: modalIn 0.2s ease;
+  }
+  @keyframes modalIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+  .modal-title { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+  .modal-close { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); width: 32px; height: 32px; border-radius: 8px; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .modal-close:hover { color: var(--text); border-color: var(--muted); }
+
+  /* ── FORM ── */
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px; display: block; margin-bottom: 6px; font-family: 'DM Mono', monospace; }
+  .form-input, .form-textarea, .form-select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus, .form-textarea:focus, .form-select:focus { border-color: var(--accent); }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .form-select option { background: var(--surface); }
+  .form-hint { font-size: 11px; color: var(--muted); margin-top: 4px; font-family: 'DM Mono', monospace; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* ── ORDERS TABLE ── */
+  .orders-table { width: 100%; border-collapse: collapse; }
+  .orders-table th { text-align: left; font-size: 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.7px; padding: 0 16px 10px; font-family: 'DM Mono', monospace; }
+  .orders-table td { padding: 12px 16px; font-size: 13px; border-top: 1px solid var(--border); }
+  .orders-table tr:hover td { background: var(--surface2); }
+  .status-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .status-pending { background: rgba(255,107,53,0.15); color: var(--accent3); }
+  .status-completed { background: rgba(46,213,115,0.15); color: var(--success); }
+  .status-disputed { background: rgba(255,71,87,0.15); color: var(--danger); }
+  .status-refunded { background: rgba(126,255,212,0.15); color: var(--accent2); }
+
+  /* ── MESSAGES ── */
+  .messages-box { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 16px; max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  .msg-bubble { max-width: 75%; }
+  .msg-bubble.sent { align-self: flex-end; }
+  .msg-content { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; font-size: 13px; line-height: 1.5; }
+  .msg-bubble.sent .msg-content { background: rgba(200,241,53,0.1); border-color: rgba(200,241,53,0.25); }
+  .msg-meta { font-size: 10px; color: var(--muted); margin-top: 4px; font-family: 'DM Mono', monospace; }
+  .msg-bubble.sent .msg-meta { text-align: right; }
+
+  /* ── CONNECT PROMPT ── */
+  .connect-prompt {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 3rem;
+    text-align: center;
+  }
+  .connect-prompt h3 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  .connect-prompt p { color: var(--muted); font-size: 14px; margin-bottom: 1.5rem; }
+
+  /* ── TOAST ── */
+  .toast-container { position: fixed; bottom: 2rem; right: 2rem; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: toastIn 0.3s ease;
+    min-width: 240px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+  }
+  .toast.success { border-left: 3px solid var(--success); }
+  .toast.error { border-left: 3px solid var(--danger); }
+  .toast.info { border-left: 3px solid var(--accent); }
+  @keyframes toastIn { from { transform: translateX(40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  /* ── SETUP BANNER ── */
+  .setup-banner {
+    background: linear-gradient(135deg, rgba(200,241,53,0.08), rgba(126,255,212,0.05));
+    border: 1px solid rgba(200,241,53,0.2);
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .setup-banner p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .setup-banner strong { color: var(--accent); font-weight: 600; }
+  .contract-input-row { display: flex; gap: 8px; margin-top: 10px; }
+  .contract-input-row input { flex: 1; }
+
+  @media (max-width: 768px) {
+    .hero { grid-template-columns: 1fr; }
+    .hero-stats { display: grid; grid-template-columns: 1fr 1fr; }
+    header { padding: 0 1rem; }
+    .main { padding: 1rem; }
+    .contract-badge { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <a class="logo" href="#">
+    <div class="logo-mark">G</div>
+    <span class="logo-text">Gen<span>Market</span></span>
+  </a>
+  <nav>
+    <button class="nav-btn active" onclick="showView('browse')">Browse</button>
+    <button class="nav-btn" onclick="showView('sell')">Sell</button>
+    <button class="nav-btn" onclick="showView('orders')">Orders</button>
+    <button class="nav-btn" onclick="showView('messages')">Messages</button>
+  </nav>
+  <div class="wallet-area">
+    <div class="contract-badge">Contract: <span id="contractShort">not set</span></div>
+    <div class="wallet-badge connected" id="walletBadge" onclick="cycleWallet()">0xDe3f...a91c</div>
+  </div>
+</header>
+
+<!-- TOASTS -->
+<div class="toast-container" id="toasts"></div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="orderModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="orderModalTitle">Place Order</div>
+      <button class="modal-close" onclick="closeModal('orderModal')">✕</button>
+    </div>
+    <div id="orderModalBody"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="createListingModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Create New Listing</div>
+      <button class="modal-close" onclick="closeModal('createListingModal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Title</label>
+      <input class="form-input" id="newTitle" placeholder="e.g. Custom Logo Design">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea class="form-textarea" id="newDesc" placeholder="Describe your product or service..."></textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Price (GEN wei)</label>
+        <input class="form-input" id="newPrice" type="number" placeholder="1000000000000000000" value="1000000000000000000">
+        <div class="form-hint">1 GEN = 10¹⁸ wei</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Quantity</label>
+        <input class="form-input" id="newQty" type="number" placeholder="10" value="10">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Category</label>
+      <select class="form-select" id="newCategory">
+        <option>Digital Services</option>
+        <option>Design</option>
+        <option>Development</option>
+        <option>Writing</option>
+        <option>NFTs</option>
+        <option>Data</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="submitCreateListing()">
+      Deploy Listing to Contract
+    </button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="msgModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Messages — Order #<span id="msgOrderId">0</span></div>
+      <button class="modal-close" onclick="closeModal('msgModal')">✕</button>
+    </div>
+    <div class="messages-box" id="msgThread"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <input class="form-input" id="msgInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendMsg()">
+      <button class="btn btn-primary btn-sm" onclick="sendMsg()">Send</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- SETUP BANNER -->
+  <div class="setup-banner" id="setupBanner">
+    <div style="flex:1">
+      <strong>Connect your deployed contract</strong>
+      <p>Paste your contract address from GenLayer Studio to interact with the live blockchain. Until then, you're browsing demo data.</p>
+      <div class="contract-input-row">
+        <input class="form-input" id="contractAddrInput" placeholder="0x... (paste your contract address from Studio)">
+        <button class="btn btn-primary btn-sm" onclick="setContract()">Connect</button>
+      </div>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="document.getElementById('setupBanner').style.display='none'">Dismiss</button>
+  </div>
+
+  <!-- BROWSE VIEW -->
+  <div id="view-browse">
+    <div class="hero">
+      <div>
+        <div class="hero-title">The <span class="italic">decentralized</span><br>marketplace<br>for the AI era.</div>
+        <p class="hero-subtitle">Buy and sell anything using GEN tokens. Smart escrow, AI moderation, and on-chain messaging — all powered by GenLayer Intelligent Contracts.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" onclick="showView('sell');openCreateListing()">Start Selling</button>
+          <button class="btn btn-secondary" onclick="document.getElementById('listings-section').scrollIntoView({behavior:'smooth'})">Browse Listings</button>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-card">
+          <div>
+            <div class="stat-label">Total Listings</div>
+            <div class="stat-value" id="statListings">6</div>
+          </div>
+          <div class="stat-icon">🏪</div>
+        </div>
+        <div class="stat-card">
+          <div>
+            <div class="stat-label">Active Orders</div>
+            <div class="stat-value" id="statOrders">3</div>
+          </div>
+          <div class="stat-icon">📦</div>
+        </div>
+        <div class="stat-card">
+          <div>
+            <div class="stat-label">Vendors</div>
+            <div class="stat-value" id="statVendors">4</div>
+          </div>
+          <div class="stat-icon">🤝</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section" id="listings-section">
+      <div class="section-header">
+        <div class="section-title">Active <span>Listings</span></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost btn-sm" onclick="refreshListings()">↻ Refresh</button>
+        </div>
+      </div>
+      <div class="listings-grid" id="listingsGrid"></div>
+    </div>
+  </div>
+
+  <!-- SELL VIEW -->
+  <div id="view-sell" style="display:none">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Vendor <span>Dashboard</span></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost btn-sm" id="registerVendorBtn" onclick="registerVendor()">Register as Vendor</button>
+          <button class="btn btn-primary btn-sm" onclick="openCreateListing()">+ New Listing</button>
+        </div>
+      </div>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:1.5rem">Manage your listings and see incoming orders from buyers.</p>
+
+      <div class="section-title" style="font-size:15px;margin-bottom:1rem">Your Listings</div>
+      <div class="listings-grid" id="vendorListingsGrid"></div>
+
+      <div class="section-title" style="font-size:15px;margin:2rem 0 1rem">Incoming Orders</div>
+      <table class="orders-table">
+        <thead><tr>
+          <th>Order ID</th><th>Listing</th><th>Buyer</th><th>Amount</th><th>Status</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="vendorOrdersBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ORDERS VIEW -->
+  <div id="view-orders" style="display:none">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">My <span>Orders</span></div>
+        <button class="btn btn-ghost btn-sm" onclick="refreshOrders()">↻ Refresh</button>
+      </div>
+      <table class="orders-table">
+        <thead><tr>
+          <th>Order ID</th><th>Item</th><th>Vendor</th><th>Paid</th><th>Status</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="myOrdersBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MESSAGES VIEW -->
+  <div id="view-messages" style="display:none">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Message <span>Centre</span></div>
+      </div>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:1.5rem">On-chain messages with buyers and vendors, tied to specific orders.</p>
+      <div id="messagesList"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────
+const CURRENT_WALLET = "0xDe3f8a21B4c9E05F2d7b6aE91cC8d3FaA2e4a91c";
+let contractAddress = null;
+let currentView = 'browse';
+let activeOrderId = null;
+
+// Demo data (mirrors what your contract returns)
+const demoListings = [
+  { id:0, vendor:"0xDe3f...a91c", title:"AI Logo Design", description:"Professional logo designed by AI, delivered in SVG & PNG within 24 hours.", price_gen:1000000000000000000, quantity:8, active:true, category:"Design" },
+  { id:1, vendor:"0xAb12...f33d", title:"Smart Contract Audit", description:"Comprehensive security review of your GenLayer intelligent contract.", price_gen:5000000000000000000, quantity:3, active:true, category:"Development" },
+  { id:2, vendor:"0xCc99...1a2b", title:"GEN Token Analytics Report", description:"Weekly on-chain analysis report covering price, volume, and whale activity.", price_gen:500000000000000000, quantity:50, active:true, category:"Data" },
+  { id:3, vendor:"0xAb12...f33d", title:"dApp Landing Page", description:"Full responsive landing page for your GenLayer dApp. Includes wallet connect UI.", price_gen:3000000000000000000, quantity:5, active:true, category:"Development" },
+  { id:4, vendor:"0xDd77...9f0e", title:"Whitepaper Writing", description:"Technical whitepaper for your Web3 project — research, writing, design.", price_gen:2500000000000000000, quantity:2, active:true, category:"Writing" },
+  { id:5, vendor:"0xCc99...1a2b", title:"GenLayer Workshop", description:"1-hour live workshop on building intelligent contracts. Zoom call included.", price_gen:1500000000000000000, quantity:0, active:false, category:"Digital Services" },
+];
+
+const demoOrders = [
+  { id:0, listing_id:0, buyer:CURRENT_WALLET, vendor:"0xAb12...f33d", amount_paid:1000000000000000000, status:"pending", buyer_note:"Please make it minimalist." },
+  { id:1, listing_id:2, buyer:CURRENT_WALLET, vendor:"0xCc99...1a2b", amount_paid:500000000000000000, status:"completed", buyer_note:"Thanks!" },
+  { id:2, listing_id:3, buyer:"0xEe55...b7cc", vendor:CURRENT_WALLET, amount_paid:3000000000000000000, status:"disputed", buyer_note:"Haven't received deliverable." },
+];
+
+const demoMessages = {
+  0: [
+    { sender:"0xDe3f...a91c", recipient:"0xAb12...f33d", content:"Hi! When will the logo be ready?", order_id:0 },
+    { sender:"0xAb12...f33d", recipient:"0xDe3f...a91c", content:"Working on it now, should be done tomorrow!", order_id:0 },
+  ],
+  2: [
+    { sender:"0xEe55...b7cc", recipient:CURRENT_WALLET, content:"I haven't received the dApp page yet.", order_id:2 },
+    { sender:CURRENT_WALLET, recipient:"0xEe55...b7cc", content:"DISPUTE on order #2: No response from vendor for 3 days.", order_id:2 },
+  ],
+};
+
+const categoryEmoji = { "Design":"🎨","Development":"⚙️","Data":"📊","Writing":"✍️","Digital Services":"💡","NFTs":"🖼️","Other":"📦" };
+
+// ── HELPERS ────────────────────────────────────────────────────────────
+function formatGen(wei) {
+  const gen = wei / 1e18;
+  return gen >= 1 ? gen.toFixed(2) + " GEN" : (wei / 1e9).toFixed(0) + " gwei";
+}
+
+function shortAddr(addr) {
+  if (!addr) return "unknown";
+  return addr.length > 12 ? addr.slice(0,6) + "..." + addr.slice(-4) : addr;
+}
+
+function toast(msg, type = "info") {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  const icons = { success:"✓", error:"✕", info:"ℹ" };
+  t.innerHTML = `<span>${icons[type]||"ℹ"}</span><span>${msg}</span>`;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(() => t.style.opacity = '0', 2500);
+  setTimeout(() => t.remove(), 2800);
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ── NAV ────────────────────────────────────────────────────────────────
+function showView(name) {
+  ['browse','sell','orders','messages'].forEach(v => {
+    document.getElementById('view-'+v).style.display = v===name ? '' : 'none';
+  });
+  document.querySelectorAll('.nav-btn').forEach((b,i) => {
+    b.classList.toggle('active', ['browse','sell','orders','messages'][i] === name);
+  });
+  currentView = name;
+  if (name === 'sell') renderVendorDash();
+  if (name === 'orders') renderMyOrders();
+  if (name === 'messages') renderMessages();
+}
+
+// ── CONTRACT CONNECT ───────────────────────────────────────────────────
+function setContract() {
+  const val = document.getElementById('contractAddrInput').value.trim();
+  if (!val.startsWith('0x')) { toast("Invalid address — must start with 0x", "error"); return; }
+  contractAddress = val;
+  const short = val.slice(0,6)+"..."+val.slice(-4);
+  document.getElementById('contractShort').textContent = short;
+  document.getElementById('setupBanner').style.display = 'none';
+  toast("Contract connected: " + short, "success");
+  // In production: fetch real data from contract via genlayer-js here
+}
+
+function cycleWallet() {
+  toast("Wallet: " + shortAddr(CURRENT_WALLET) + " (demo mode)", "info");
+}
+
+// ── LISTINGS ───────────────────────────────────────────────────────────
+function renderListings(listings, containerId, vendorMode = false) {
+  const grid = document.getElementById(containerId);
+  if (!grid) return;
+  if (!listings.length) {
+    grid.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:2rem">No listings found.</div>';
+    return;
+  }
+  grid.innerHTML = listings.map(l => `
+    <div class="listing-card" onclick="${vendorMode ? 'editListing('+l.id+')' : 'openOrder('+l.id+')'}">
+      <div class="card-thumb">
+        <span>${categoryEmoji[l.category] || "📦"}</span>
+        <span class="badge-active ${l.active?'':'badge-sold'}">${l.active?'Active':'Sold Out'}</span>
+      </div>
+      <div class="card-body">
+        <div class="card-category">${l.category}</div>
+        <div class="card-title">${l.title}</div>
+        <div class="card-desc">${l.description}</div>
+        <div class="card-footer">
+          <div class="card-price">${formatGen(l.price_gen)}</div>
+          <div class="card-stock">${l.quantity} left</div>
+        </div>
+        <div class="card-vendor">by ${shortAddr(l.vendor)}</div>
+        ${vendorMode ? `<div style="margin-top:10px;display:flex;gap:6px">
+          <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();editListing(${l.id})">Edit</button>
+          <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();moderateListing(${l.id})">🤖 AI Check</button>
+        </div>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function refreshListings() {
+  renderListings(demoListings, 'listingsGrid');
+  toast("Listings refreshed from contract", "success");
+}
+
+// ── ORDER MODAL ────────────────────────────────────────────────────────
+function openOrder(listingId) {
+  const listing = demoListings.find(l => l.id === listingId);
+  if (!listing) return;
+  activeOrderId = listingId;
+  document.getElementById('orderModalTitle').textContent = listing.title;
+  document.getElementById('orderModalBody').innerHTML = `
+    <div style="background:var(--surface2);border-radius:12px;padding:16px;margin-bottom:16px">
+      <div style="font-size:28px;text-align:center;padding:12px">${categoryEmoji[listing.category]||"📦"}</div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.6;margin-top:8px">${listing.description}</div>
+      <div style="display:flex;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+        <span style="font-size:12px;color:var(--muted)">Price</span>
+        <span style="font-family:'DM Mono',monospace;color:var(--accent)">${formatGen(listing.price_gen)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px">
+        <span style="font-size:12px;color:var(--muted)">Stock</span>
+        <span style="font-size:13px">${listing.quantity} remaining</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px">
+        <span style="font-size:12px;color:var(--muted)">Vendor</span>
+        <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent2)">${shortAddr(listing.vendor)}</span>
+      </div>
+    </div>
+    ${listing.active ? `
+    <div class="form-group">
+      <label class="form-label">Note to vendor (optional)</label>
+      <textarea class="form-textarea" id="buyerNote" placeholder="Any special instructions..." rows="2"></textarea>
+    </div>
+    <div style="background:rgba(200,241,53,0.05);border:1px solid rgba(200,241,53,0.15);border-radius:10px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--muted)">
+      ⚡ GEN will be held in smart escrow and released to the vendor only after you confirm delivery.
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="confirmOrder(${listingId})">
+      Pay ${formatGen(listing.price_gen)} → Place Order
+    </button>` : `<div style="text-align:center;color:var(--danger);padding:1rem;font-size:14px">This listing is sold out.</div>`}
+  `;
+  openModal('orderModal');
+}
+
+function confirmOrder(listingId) {
+  const note = document.getElementById('buyerNote')?.value || '';
+  closeModal('orderModal');
+  toast("Transaction sent to GenLayer contract...", "info");
+  setTimeout(() => {
+    toast("✓ Order placed! GEN locked in escrow.", "success");
+    const newOrder = { id: demoOrders.length, listing_id:listingId, buyer:CURRENT_WALLET, vendor:demoListings[listingId].vendor, amount_paid:demoListings[listingId].price_gen, status:"pending", buyer_note:note };
+    demoOrders.push(newOrder);
+    document.getElementById('statOrders').textContent = demoOrders.filter(o=>o.status==='pending').length;
+  }, 1200);
+}
+
+// ── VENDOR DASH ────────────────────────────────────────────────────────
+function renderVendorDash() {
+  const myListings = demoListings.filter(l => l.vendor === CURRENT_WALLET || l.vendor === "0xDe3f...a91c");
+  renderListings(myListings, 'vendorListingsGrid', true);
+  const myVendorOrders = demoOrders.filter(o => o.vendor === CURRENT_WALLET || o.vendor === "0xDe3f...a91c");
+  const tbody = document.getElementById('vendorOrdersBody');
+  tbody.innerHTML = myVendorOrders.length ? myVendorOrders.map(o => {
+    const listing = demoListings.find(l=>l.id===o.listing_id);
+    return `<tr>
+      <td><span style="font-family:'DM Mono',monospace;font-size:11px">#${o.id}</span></td>
+      <td>${listing?.title||'?'}</td>
+      <td><span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent2)">${shortAddr(o.buyer)}</span></td>
+      <td style="font-family:'DM Mono',monospace;color:var(--accent)">${formatGen(o.amount_paid)}</td>
+      <td><span class="status-badge status-${o.status}">${o.status}</span></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="openMsgs(${o.id})">💬 Message</button></td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:2rem">No incoming orders yet.</td></tr>';
+}
+
+function registerVendor() {
+  toast("Calling register_as_vendor() on contract...", "info");
+  setTimeout(() => { toast("✓ Registered as vendor!", "success"); document.getElementById('registerVendorBtn').textContent = "✓ Registered"; }, 1000);
+}
+
+function openCreateListing() { openModal('createListingModal'); }
+
+function submitCreateListing() {
+  const title = document.getElementById('newTitle').value;
+  if (!title) { toast("Title is required", "error"); return; }
+  closeModal('createListingModal');
+  toast("Calling create_listing() on contract...", "info");
+  setTimeout(() => {
+    const nl = { id:demoListings.length, vendor:"0xDe3f...a91c", title, description:document.getElementById('newDesc').value, price_gen:parseInt(document.getElementById('newPrice').value)||1e18, quantity:parseInt(document.getElementById('newQty').value)||1, active:true, category:document.getElementById('newCategory').value };
+    demoListings.push(nl);
+    toast("✓ Listing created on-chain!", "success");
+    document.getElementById('statListings').textContent = demoListings.length;
+    renderVendorDash();
+  }, 1200);
+}
+
+function editListing(id) {
+  toast("Editing listing #"+id+" — update_listing() will be called", "info");
+}
+
+function moderateListing(id) {
+  toast("Running ai_moderate_listing("+id+") — AI checking policy...", "info");
+  setTimeout(() => toast("✓ AI verdict: SAFE — listing approved", "success"), 2000);
+}
+
+// ── MY ORDERS ──────────────────────────────────────────────────────────
+function renderMyOrders() {
+  const myOrders = demoOrders.filter(o => o.buyer === CURRENT_WALLET || o.buyer === "0xDe3f...a91c");
+  const tbody = document.getElementById('myOrdersBody');
+  tbody.innerHTML = myOrders.length ? myOrders.map(o => {
+    const listing = demoListings.find(l=>l.id===o.listing_id);
+    const actions = o.status === 'pending' ? `
+      <button class="btn btn-primary btn-sm" onclick="confirmDelivery(${o.id})">Confirm</button>
+      <button class="btn btn-ghost btn-sm" onclick="raiseDispute(${o.id})">Dispute</button>
+      <button class="btn btn-ghost btn-sm" onclick="openMsgs(${o.id})">💬</button>
+    ` : o.status === 'completed' ? `<button class="btn btn-ghost btn-sm" onclick="leaveReview(${o.id})">★ Review</button>` : '';
+    return `<tr>
+      <td><span style="font-family:'DM Mono',monospace;font-size:11px">#${o.id}</span></td>
+      <td>${listing?.title||'?'}</td>
+      <td><span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent2)">${shortAddr(o.vendor)}</span></td>
+      <td style="font-family:'DM Mono',monospace;color:var(--accent)">${formatGen(o.amount_paid)}</td>
+      <td><span class="status-badge status-${o.status}">${o.status}</span></td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap">${actions}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:2rem">No orders yet — browse listings to get started.</td></tr>';
+}
+
+function refreshOrders() { renderMyOrders(); toast("Orders refreshed", "success"); }
+
+function confirmDelivery(orderId) {
+  toast("Calling confirm_delivery("+orderId+") — releasing escrow...", "info");
+  setTimeout(() => {
+    const o = demoOrders.find(o=>o.id===orderId);
+    if (o) o.status = 'completed';
+    renderMyOrders();
+    toast("✓ Delivery confirmed! GEN released to vendor.", "success");
+  }, 1200);
+}
+
+function raiseDispute(orderId) {
+  const reason = prompt("Reason for dispute:");
+  if (!reason) return;
+  toast("Calling raise_dispute("+orderId+") on contract...", "info");
+  setTimeout(() => {
+    const o = demoOrders.find(o=>o.id===orderId);
+    if (o) o.status = 'disputed';
+    renderMyOrders();
+    toast("✓ Dispute raised — admin will review.", "error");
+  }, 1200);
+}
+
+function leaveReview(orderId) {
+  const rating = prompt("Rating (1-5):");
+  const comment = prompt("Comment:");
+  if (!rating || !comment) return;
+  toast("Calling leave_review("+orderId+", "+rating+", ...) on contract...", "info");
+  setTimeout(() => toast("✓ Review submitted on-chain!", "success"), 1200);
+}
+
+// ── MESSAGES ───────────────────────────────────────────────────────────
+function renderMessages() {
+  const container = document.getElementById('messagesList');
+  const allOrders = demoOrders.filter(o => o.buyer === CURRENT_WALLET || o.vendor === CURRENT_WALLET || o.buyer === "0xDe3f...a91c" || o.vendor === "0xDe3f...a91c");
+  container.innerHTML = allOrders.map(o => {
+    const msgs = demoMessages[o.id] || [];
+    const listing = demoListings.find(l=>l.id===o.listing_id);
+    return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div>
+          <div style="font-size:14px;font-weight:600">${listing?.title||'Order #'+o.id}</div>
+          <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">Order #${o.id} · <span class="status-badge status-${o.status}">${o.status}</span></div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="openMsgs(${o.id})">Open Thread</button>
+      </div>
+      ${msgs.length ? `<div style="font-size:12px;color:var(--muted)">${msgs[msgs.length-1].sender.slice(0,8)}...: "${msgs[msgs.length-1].content.slice(0,60)}${msgs[msgs.length-1].content.length>60?'...':''}"</div>` : '<div style="font-size:12px;color:var(--muted)">No messages yet.</div>'}
+    </div>`;
+  }).join('') || '<div style="color:var(--muted);font-size:13px;padding:2rem;text-align:center">No active orders to message about.</div>';
+}
+
+function openMsgs(orderId) {
+  activeOrderId = orderId;
+  document.getElementById('msgOrderId').textContent = orderId;
+  const msgs = demoMessages[orderId] || [];
+  const thread = document.getElementById('msgThread');
+  thread.innerHTML = msgs.map(m => {
+    const isMine = m.sender === CURRENT_WALLET || m.sender === "0xDe3f...a91c";
+    return `<div class="msg-bubble ${isMine?'sent':''}">
+      <div class="msg-content">${m.content}</div>
+      <div class="msg-meta">${shortAddr(m.sender)}</div>
+    </div>`;
+  }).join('') || '<div style="color:var(--muted);font-size:13px;text-align:center;padding:1rem">No messages yet. Start the conversation.</div>';
+  thread.scrollTop = thread.scrollHeight;
+  openModal('msgModal');
+}
+
+function sendMsg() {
+  const input = document.getElementById('msgInput');
+  const content = input.value.trim();
+  if (!content) return;
+  if (!demoMessages[activeOrderId]) demoMessages[activeOrderId] = [];
+  demoMessages[activeOrderId].push({ sender:CURRENT_WALLET, recipient:"other", content, order_id:activeOrderId });
+  input.value = '';
+  openMsgs(activeOrderId);
+  toast("Message sent on-chain via send_message()", "success");
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────
+renderListings(demoListings, 'listingsGrid');
+</script>
+</body>
+</html>
